@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, useTransition, useEffect } from "react";
-import { getPublicCategories, submitAssetRequest } from "./actions";
+import { publicRequestsEnabled, getPublicCategories, submitAssetRequest } from "./actions";
 import { Boxes, CheckCircle } from "lucide-react";
 
 type Category = { id: string; name: string };
 
 export default function RequestPage() {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [challenge, setChallenge] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
   const [isPending, startTransition] = useTransition();
   const [submitted, setSubmitted] = useState(false);
@@ -20,8 +22,17 @@ export default function RequestPage() {
   });
 
   useEffect(() => {
+    publicRequestsEnabled().then(setEnabled);
     getPublicCategories().then(setCategories);
   }, []);
+
+  useEffect(() => {
+    if (!enabled || submitted) return;
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+    document.head.appendChild(script);
+    return () => script.remove();
+  }, [enabled, submitted, challenge]);
 
   function set(field: keyof typeof form, value: string) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -29,16 +40,17 @@ export default function RequestPage() {
   }
 
   function handleSubmit() {
-    const category = categories.find((c) => c.id === form.categoryId);
+    const token = document.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]')?.value ?? "";
     startTransition(async () => {
       const res = await submitAssetRequest({
         requesterName: form.requesterName,
         requesterEmail: form.requesterEmail,
         categoryId: form.categoryId,
-        categoryName: category?.name ?? "",
+        token,
         reason: form.reason,
       });
       if (res.error) {
+        setChallenge(value => value + 1);
         setError(res.error);
       } else {
         setSubmitted(true);
@@ -150,9 +162,11 @@ export default function RequestPage() {
                   <p className="text-[12px] text-red-500">{error}</p>
                 )}
 
+                {enabled && <div key={challenge} className="cf-turnstile" data-sitekey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY} data-action="asset_request" />}
+                {enabled === false && <p role="status">Online requests are temporarily unavailable. Please contact IT.</p>}
                 <button
                   onClick={handleSubmit}
-                  disabled={isPending}
+                  disabled={!enabled || isPending}
                   className="w-full py-2.5 text-[13.5px] font-medium text-white rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-2 btn-press"
                   style={{ background: "#C04F28" }}
                 >

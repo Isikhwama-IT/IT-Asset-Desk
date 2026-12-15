@@ -10,7 +10,7 @@ export type PrinterAlert = {
 export default function PrinterAlertBanner({ alerts }: { alerts: PrinterAlert[] }) {
   if (alerts.length === 0) {
     return (
-      <div className="flex items-center gap-3 px-5 py-3.5 rounded-xl border border-emerald-200 bg-emerald-50 mb-6 fade-up">
+      <div className="flex items-center gap-3 px-5 py-3.5 rounded-xl border border-emerald-200 bg-emerald-50 mb-6">
         <CheckCircle2 size={15} className="text-emerald-600 flex-shrink-0" />
         <p className="text-[13px] font-medium text-emerald-700">All systems operational</p>
       </div>
@@ -38,7 +38,7 @@ export default function PrinterAlertBanner({ alerts }: { alerts: PrinterAlert[] 
   }) => {
     if (items.length === 0) return null;
     return (
-      <div className={`rounded-xl border ${borderColor} ${bgColor} overflow-hidden mb-3 fade-up`}>
+      <div className={`rounded-xl border ${borderColor} ${bgColor} overflow-hidden mb-3`}>
         <div className="divide-y divide-white/40">
           {items.map((a, i) => (
             <div key={i} className="flex items-start gap-3 px-4 py-3">

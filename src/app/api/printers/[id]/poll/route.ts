@@ -145,7 +145,8 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
   if (!user) {
     return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   }
-  if (user.app_metadata?.role !== "admin") {
+  const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (user.app_metadata?.role !== "admin" || assurance?.currentLevel !== "aal2") {
     return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   }
 

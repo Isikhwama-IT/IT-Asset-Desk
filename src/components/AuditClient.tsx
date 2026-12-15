@@ -102,7 +102,7 @@ export default function AuditClient({ logs }: { logs: ActivityLog[] }) {
   }, [logs, filter, search]);
 
   return (
-    <div className="fade-up">
+    <div>
       {/* Controls */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-5">
         <div className="flex gap-1 border-b border-stone-200 flex-1 overflow-x-auto w-full">

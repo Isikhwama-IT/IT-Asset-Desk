@@ -38,7 +38,7 @@ export default function LoginPage() {
 
       {/* Right panel — form */}
       <div className="flex-1 flex items-center justify-center p-6 bg-stone-50">
-        <div className="w-full max-w-sm fade-up">
+        <div className="w-full max-w-sm">
           {/* Mobile brand */}
           <div className="flex items-center gap-2.5 mb-8 md:hidden">
             <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: "#C04F28" }}>

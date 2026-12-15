@@ -32,7 +32,16 @@ const { mockInsertAsset, mockInsertAudit, mockUpdateAsset, mockSingle, mockFrom 
     if (table === "asset_status_history") {
       return { insert: vi.fn().mockResolvedValue({ error: null }) };
     }
-    // contacts and other tables
+    if (table === "contacts") {
+      return {
+        select: vi.fn().mockReturnThis(),
+        not: vi.fn().mockReturnThis(),
+        order: vi.fn().mockReturnThis(),
+        limit: vi.fn().mockReturnThis(),
+        single: vi.fn().mockResolvedValue({ data: { printer_code: 6000 } }),
+        insert: vi.fn().mockResolvedValue({ error: null }),
+      };
+    }
     return { insert: vi.fn().mockResolvedValue({ error: null }) };
   });
 
@@ -42,6 +51,7 @@ const { mockInsertAsset, mockInsertAudit, mockUpdateAsset, mockSingle, mockFrom 
 vi.mock("@/lib/supabase-server", () => ({
   createSupabaseServerClient: vi.fn().mockResolvedValue({
     auth: {
+      mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: "aal2" } }) },
       getUser: vi.fn().mockResolvedValue({
         data: {
           user: {
@@ -116,6 +126,6 @@ describe("updateAsset", () => {
 describe("createContact", () => {
   it("returns success for a valid contact", async () => {
     const result = await createContact({ full_name: "Jane Smith" });
-    expect(result).toEqual({ success: true });
+    expect(result).toEqual({ success: true, printer_code: 6001 });
   });
 });

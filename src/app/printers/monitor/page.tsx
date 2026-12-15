@@ -26,58 +26,36 @@ async function getMonitorData() {
     return { printers: [], latestByPrinter: {}, traysByPrinter: {}, alerts: [], kpi: emptyKpi() };
   }
 
-  const { data: printerTrays } = await supabase
-    .from("printer_trays")
-    .select("*")
-    .in("printer_id", printerIds)
-    .eq("is_active", true)
-    .order("sort_order");
+  // Readings are bounded to the last seven days. The remaining queries share only the printer IDs.
+  const now = new Date();
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+  const [
+    { data: printerTrays },
+    { data: snmpReadings },
+    { data: openTicketData, count: openTickets },
+    { data: snmpDeltas },
+    { data: monthMeters },
+  ] = await Promise.all([
+    supabase.from("printer_trays").select("*").in("printer_id", printerIds).eq("is_active", true).order("sort_order"),
+    supabase.from("printer_snmp_readings").select("*").in("printer_id", printerIds)
+      .gte("polled_at", sevenDaysAgo).order("polled_at", { ascending: false }),
+    supabase.from("printer_tickets").select("id, printer_id", { count: "exact" }).in("status", ["Open", "In Progress"]),
+    supabase.from("printer_snmp_readings").select("printer_id, pages_since_last_poll").in("printer_id", printerIds)
+      .gte("polled_at", monthStart + "T00:00:00").not("pages_since_last_poll", "is", null),
+    supabase.from("printer_meter_readings").select("printer_id, reading").in("printer_id", printerIds)
+      .gte("reading_at", monthStart).order("reading_at"),
+  ]);
 
   const traysByPrinter: Record<string, PrinterTray[]> = {};
   for (const tray of (printerTrays ?? []) as PrinterTray[]) {
-    if (!traysByPrinter[tray.printer_id]) traysByPrinter[tray.printer_id] = [];
-    traysByPrinter[tray.printer_id].push(tray);
+    (traysByPrinter[tray.printer_id] ??= []).push(tray);
   }
 
-  // Latest SNMP readings — bounded to last 7 days so no full table scan.
-  // Uses index on (printer_id, polled_at). Deduplicated in JS below.
-  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  const { data: snmpReadings } = await supabase
-    .from("printer_snmp_readings")
-    .select("*")
-    .in("printer_id", printerIds)
-    .gte("polled_at", sevenDaysAgo)
-    .order("polled_at", { ascending: false });
-
-  // Keep first (most recent) per printer_id
   const latestByPrinter: Record<string, PrinterSnmpReading> = {};
-  for (const r of (snmpReadings ?? []) as PrinterSnmpReading[]) {
-    if (!latestByPrinter[r.printer_id]) latestByPrinter[r.printer_id] = r;
+  for (const reading of (snmpReadings ?? []) as PrinterSnmpReading[]) {
+    latestByPrinter[reading.printer_id] ??= reading;
   }
-
-  // Open tickets count
-  const { data: openTicketData, count: openTickets } = await supabase
-    .from("printer_tickets")
-    .select("id, printer_id", { count: "exact" })
-    .in("status", ["Open", "In Progress"]);
-
-  // This month's page counts: delta (Option B) with meter fallback
-  const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
-  const [{ data: snmpDeltas }, { data: monthMeters }] = await Promise.all([
-    supabase
-      .from("printer_snmp_readings")
-      .select("printer_id, pages_since_last_poll")
-      .in("printer_id", printerIds)
-      .gte("polled_at", monthStart + "T00:00:00")
-      .not("pages_since_last_poll", "is", null),
-    supabase
-      .from("printer_meter_readings")
-      .select("printer_id, reading")
-      .in("printer_id", printerIds)
-      .gte("reading_at", monthStart)
-      .order("reading_at"),
-  ]);
 
   // ── Compute KPIs ─────────────────────────────────────────────────────────
 
@@ -252,7 +230,7 @@ export default async function PrinterMonitorPage() {
       <AutoRefresh intervalMs={60_000} />
 
       {/* Header */}
-      <div className="mb-6 fade-up">
+      <div className="mb-6">
         <div className="flex items-center gap-2 mb-1">
           <span className="w-1 h-3.5 rounded-full inline-block" style={{ background: "#C04F28" }} />
           <p className="text-[11px] font-medium uppercase tracking-widest" style={{ color: "#859474" }}>Consumables & Support</p>
@@ -280,7 +258,7 @@ export default async function PrinterMonitorPage() {
       <PrinterKpiCards kpi={kpi} />
 
       {/* Printer grid */}
-      <div className="bg-white rounded-xl border border-stone-200 overflow-hidden fade-up">
+      <div className="bg-white rounded-xl border border-stone-200 overflow-hidden">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-stone-100" style={{ background: "#fafaf9" }}>
           <div className="flex items-center gap-2">
             <span className="w-0.5 h-3 rounded-full" style={{ background: "#C04F28" }} />

@@ -60,7 +60,7 @@ export default function DashboardCharts({ statusData, departmentData, monthlyDat
       {/* Row 1: Donut + Area */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Donut — by Status */}
-        <div className="bg-white rounded-xl border border-stone-200 p-5 card-lift fade-up fade-up-1">
+        <div className="bg-white rounded-xl border border-stone-200 p-5 card-lift">
           <p className="text-[12px] font-medium uppercase tracking-wider mb-4" style={{ color: "#859474" }}>
             Assets by Status
           </p>
@@ -104,7 +104,7 @@ export default function DashboardCharts({ statusData, departmentData, monthlyDat
         </div>
 
         {/* Area — asset growth over time */}
-        <div className="col-span-2 bg-white rounded-xl border border-stone-200 p-5 card-lift fade-up fade-up-2">
+        <div className="col-span-2 bg-white rounded-xl border border-stone-200 p-5 card-lift">
           <p className="text-[12px] font-medium uppercase tracking-wider mb-4" style={{ color: "#859474" }}>
             Purchases over Time
           </p>
@@ -149,7 +149,7 @@ export default function DashboardCharts({ statusData, departmentData, monthlyDat
       </div>
 
       {/* Row 2: Department bar — full width */}
-      <div className="bg-white rounded-xl border border-stone-200 p-5 card-lift fade-up fade-up-3">
+      <div className="bg-white rounded-xl border border-stone-200 p-5 card-lift">
         <p className="text-[12px] font-medium uppercase tracking-wider mb-4" style={{ color: "#859474" }}>
           Assets by Department
         </p>

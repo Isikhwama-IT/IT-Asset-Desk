@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@supabase/supabase-js";
+import { requestWriter, requestsEnabled, verifyRequest } from "@/lib/request-server";
 import { sendAssetRequestEmail } from "@/lib/email";
 
 function getAnonClient() {
@@ -9,6 +10,8 @@ function getAnonClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
 }
+
+export async function publicRequestsEnabled() { return requestsEnabled(); }
 
 export async function getPublicCategories() {
   const supabase = getAnonClient();
@@ -24,16 +27,22 @@ export async function submitAssetRequest(form: {
   requesterName: string;
   requesterEmail: string;
   categoryId: string;
-  categoryName: string;
+  token: string;
   reason: string;
 }): Promise<{ success?: true; error?: string }> {
-  if (!form.requesterName.trim()) return { error: "Name is required." };
-  if (!form.requesterEmail.trim() || !form.requesterEmail.includes("@"))
-    return { error: "A valid email is required." };
-  if (!form.categoryId) return { error: "Please select a category." };
+  if (!form || typeof form.requesterName !== "string" || typeof form.requesterEmail !== "string" ||
+      typeof form.categoryId !== "string" || typeof form.reason !== "string" || typeof form.token !== "string" ||
+      !form.requesterName.trim() || form.requesterName.length > 120 || /[\r\n]/.test(form.requesterName) ||
+      form.requesterEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.requesterEmail.trim()) ||
+      form.reason.length > 2000 || !/^[a-f0-9-]{36}$/i.test(form.categoryId)) {
+    return { error: "Check your name, email, category and reason (up to 2,000 characters)." };
+  }
+  if (!(await verifyRequest(form.token))) return { error: "Verification failed. Please try again." };
+  const { data: category } = await getAnonClient().from("categories").select("name").eq("id", form.categoryId).single();
+  if (!category) return { error: "Choose a valid category." };
 
   const id = crypto.randomUUID();
-  const supabase = getAnonClient();
+  const supabase = requestWriter();
   const { error } = await supabase
     .from("asset_requests")
     .insert({
@@ -41,18 +50,18 @@ export async function submitAssetRequest(form: {
       requester_name: form.requesterName.trim(),
       requester_email: form.requesterEmail.trim(),
       category_id: form.categoryId,
-      category_name: form.categoryName,
+      category_name: category.name,
       reason: form.reason.trim() || null,
     });
 
-  if (error) return { error: error.message };
+  if (error) return { error: "Unable to save the request. Please contact IT." };
 
   try {
     await sendAssetRequestEmail({
       requestId: id,
       requesterName: form.requesterName.trim(),
       requesterEmail: form.requesterEmail.trim(),
-      categoryName: form.categoryName,
+      categoryName: category.name,
       reason: form.reason.trim(),
     });
   } catch (e) {

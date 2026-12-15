@@ -302,7 +302,7 @@ export default function SettingsClient({
   const [activeTab, setActiveTab] = useState<TabKey>("general");
 
   return (
-    <div className="fade-up">
+    <div>
       {/* Tab bar */}
       <div className="flex gap-1 mb-6 border-b border-stone-200 overflow-x-auto">
         {TABS.map((tab) => (

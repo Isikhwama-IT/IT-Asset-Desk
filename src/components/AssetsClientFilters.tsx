@@ -14,32 +14,27 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { getStatusConfig, getCategoryIcon } from "@/lib/utils";
-import { motion } from "framer-motion";
-import { staggerContainer, staggerItem } from "@/lib/motion";
-import { AddAssetModal } from "@/components/AssetModals";
+import dynamic from "next/dynamic";
+import type { AssetFormLookups } from "@/components/AssetModals";
 import { useAuth } from "@/context/AuthContext";
 import { bulkChangeAssetStatus, bulkAssignAssets, bulkChangeStatusAllFiltered, getAllAssetsForExport } from "@/lib/actions";
-import type {
-  AssetWithRelations,
-  Status,
-  Category,
-  Department,
-  Location,
-  JobLevel,
-  Contact,
-} from "@/types/database";
+import type { AssetWithRelations } from "@/types/database";
 
-interface Props {
-  assets: AssetWithRelations[];
+const AddAssetModal = dynamic(() => import("@/components/AssetModals").then(m => m.AddAssetModal));
+
+export type AssetListRow = Pick<AssetWithRelations, "id" | "asset_code" | "description" | "serial_number" | "purchase_date"> & {
+  category: { name: string } | null;
+  status: { name: string } | null;
+  owning_department: { name: string } | null;
+  assigned_to_contact: { full_name: string } | null;
+  location: { name: string } | null;
+};
+
+interface Props extends AssetFormLookups {
+  assets: AssetListRow[];
   total: number;
   page: number;
   pageSize: number;
-  statuses: Status[];
-  categories: Category[];
-  departments: Department[];
-  locations: Location[];
-  jobLevels: JobLevel[];
-  contacts: Contact[];
 }
 
 export default function AssetsClientFilters({
@@ -280,7 +275,7 @@ export default function AssetsClientFilters({
     );
   }
 
-  function AssigneeDropdown({ contacts: allContacts, selected, onToggle }: { contacts: Contact[]; selected: Set<string>; onToggle: (id: string) => void }) {
+  function AssigneeDropdown({ contacts: allContacts, selected, onToggle }: { contacts: AssetFormLookups["contacts"]; selected: Set<string>; onToggle: (id: string) => void }) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
     const ref = useRef<HTMLDivElement>(null);
@@ -549,13 +544,7 @@ export default function AssetsClientFilters({
         </div>
 
         {/* Rows */}
-        <motion.div
-          className="divide-y divide-stone-50"
-          variants={staggerContainer}
-          initial="hidden"
-          animate="visible"
-          key={assets.map(a => a.id).join(",")}
-        >
+        <div className="divide-y divide-stone-50">
           {assets.length === 0 ? (
             <div className="py-16 text-center text-stone-400 text-[13px]">
               No assets match your filters
@@ -565,9 +554,8 @@ export default function AssetsClientFilters({
               const cfg = getStatusConfig(asset.status?.name);
               const isSelected = selectedIds.has(asset.id);
               return (
-                <motion.div
+                <div
                   key={asset.id}
-                  variants={staggerItem}
                   onClick={() => router.push(`/assets/${asset.id}`)}
                   className={`grid ${GRID} gap-3 px-4 py-3 items-center asset-row group cursor-pointer hover:bg-stone-50 transition-colors ${isSelected ? "bg-stone-50" : ""}`}
                 >
@@ -595,11 +583,11 @@ export default function AssetsClientFilters({
                   </span>
                   <span className="text-[12px] text-stone-500 truncate">{asset.location?.name ?? "—"}</span>
                   <ArrowUpRight size={13} className="text-stone-200 group-hover:text-stone-400 justify-self-end" />
-                </motion.div>
+                </div>
               );
             })
           )}
-        </motion.div>
+        </div>
         </div>
         </div>
       </div>

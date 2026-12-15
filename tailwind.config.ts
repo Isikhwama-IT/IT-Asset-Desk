@@ -4,7 +4,7 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["'DM Sans'", "sans-serif"],
+        sans: ["'DM Sans Variable'", "sans-serif"],
         mono: ["'DM Mono'", "monospace"],
       },
       colors: {

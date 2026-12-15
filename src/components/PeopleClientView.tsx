@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Search, X, ChevronDown, ChevronRight, Mail, Package, Pencil, Plus, LayoutGrid, List, ArrowUpRight, Download, Printer } from "lucide-react";
 import { getCategoryIcon, getStatusConfig } from "@/lib/utils";
-import { motion } from "framer-motion";
-import { staggerContainer, staggerItem } from "@/lib/motion";
-import { AddContactModal, EditContactModal } from "@/components/ContactModals";
-import ExternalContactsView from "@/components/ExternalContactsView";
+import dynamic from "next/dynamic";
 import { useAuth } from "@/context/AuthContext";
 import type { Contact, Department, JobLevel, Location, AssetWithRelations } from "@/types/database";
+
+const AddContactModal = dynamic(() => import("@/components/ContactModals").then(m => m.AddContactModal));
+const EditContactModal = dynamic(() => import("@/components/ContactModals").then(m => m.EditContactModal));
+const ExternalContactsView = dynamic(() => import("@/components/ExternalContactsView"));
 
 type ContactWithRelations = Contact & {
   department: Department | null;
@@ -18,9 +19,15 @@ type ContactWithRelations = Contact & {
   location: Location | null;
 };
 
+export type AssignedAssetSummary = Pick<AssetWithRelations, "id" | "asset_code" | "description" | "assigned_to_contact_id"> & {
+  category: { name: string } | null;
+  status: { name: string } | null;
+  location: { name: string } | null;
+};
+
 interface Props {
   contacts: ContactWithRelations[];
-  assetsByContact: Record<string, AssetWithRelations[]>;
+  assetsByContact: Record<string, AssignedAssetSummary[]>;
   departments: Department[];
   jobLevels: JobLevel[];
   locations: Location[];
@@ -74,7 +81,7 @@ function ContactCard({
   isAdmin,
 }: {
   contact: ContactWithRelations;
-  assets: AssetWithRelations[];
+  assets: AssignedAssetSummary[];
   onEdit: () => void;
   isAdmin: boolean;
 }) {
@@ -180,7 +187,7 @@ function WhoHasWhat({
   assetsByContact,
 }: {
   contacts: ContactWithRelations[];
-  assetsByContact: Record<string, AssetWithRelations[]>;
+  assetsByContact: Record<string, AssignedAssetSummary[]>;
 }) {
   const withAssets = contacts
     .map((c) => ({ contact: c, assets: assetsByContact[c.id] ?? [] }))
@@ -405,15 +412,9 @@ export default function PeopleClientView({ contacts, assetsByContact, department
         </div>
       ) : viewMode === "cards" ? (
         /* Grouped cards */
-        <motion.div
-          className="space-y-8"
-          variants={staggerContainer}
-          initial="hidden"
-          animate="visible"
-          key={filtered.map(c => c.id).join(",")}
-        >
+        <div className="space-y-8">
           {grouped.map(([dept, deptContacts]) => (
-            <motion.div key={dept} variants={staggerItem}>
+            <div key={dept}>
               <div className="flex items-center gap-3 mb-3">
                 <p className="text-[11px] font-medium text-stone-500 uppercase tracking-widest">{dept}</p>
                 <span className="text-[11px] text-stone-300 font-mono">{deptContacts.length}</span>
@@ -430,12 +431,12 @@ export default function PeopleClientView({ contacts, assetsByContact, department
                   />
                 ))}
               </div>
-            </motion.div>
+            </div>
           ))}
           {filtered.length === 0 && (
             <div className="py-16 text-center text-stone-400 text-[13px]">No people match your filters</div>
           )}
-        </motion.div>
+        </div>
       ) : (
         /* Who Has What view */
         <WhoHasWhat contacts={filtered} assetsByContact={assetsByContact} />

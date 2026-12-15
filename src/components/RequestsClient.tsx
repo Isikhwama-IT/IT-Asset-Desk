@@ -32,7 +32,7 @@ export default function RequestsClient({ requests }: { requests: AssetRequest[] 
     tab === "All" ? requests.length : requests.filter((r) => r.status === tab).length;
 
   return (
-    <div className="fade-up">
+    <div>
       {/* Status filter tabs */}
       <div className="flex gap-1 mb-6 border-b border-stone-200 overflow-x-auto">
         {STATUS_TABS.map((tab) => {

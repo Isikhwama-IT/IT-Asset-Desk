@@ -40,7 +40,7 @@ export default async function PrinterContractsPage() {
         <ArrowLeft size={13} /> Back to Printers
       </Link>
 
-      <div className="mb-6 fade-up">
+      <div className="mb-6">
         <div className="flex items-center gap-2 mb-1">
           <span className="w-1 h-3.5 rounded-full inline-block" style={{ background: "#C04F28" }} />
           <p className="text-[11px] font-medium uppercase tracking-widest" style={{ color: "#859474" }}>

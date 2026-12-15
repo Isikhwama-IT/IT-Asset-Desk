@@ -197,7 +197,7 @@ export default function ReadingsView({
           </button>
         </div>
 
-        <div className="bg-white rounded-xl border border-stone-200 overflow-hidden fade-up">
+        <div className="bg-white rounded-xl border border-stone-200 overflow-hidden">
           <div className="px-5 py-3.5 border-b border-stone-100 flex items-center justify-between" style={{ background: "#fafaf9" }}>
             <div className="flex items-center gap-2">
               <span className="w-0.5 h-3 rounded-full" style={{ background: "#C04F28" }} />

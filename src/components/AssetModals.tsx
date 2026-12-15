@@ -25,13 +25,13 @@ import type {
 
 // ─── Shared lookup props ──────────────────────────────────────────────────────
 
-interface LookupProps {
-  categories: Category[];
-  statuses: Status[];
-  departments: Department[];
-  locations: Location[];
-  jobLevels: JobLevel[];
-  contacts: Contact[];
+export interface AssetFormLookups {
+  categories: Pick<Category, "id" | "name">[];
+  statuses: Pick<Status, "id" | "name">[];
+  departments: Pick<Department, "id" | "name">[];
+  locations: Pick<Location, "id" | "name">[];
+  jobLevels: Pick<JobLevel, "id" | "name">[];
+  contacts: Pick<Contact, "id" | "full_name" | "department_id" | "job_level_id">[];
 }
 
 // ─── ADD ASSET ────────────────────────────────────────────────────────────────
@@ -41,7 +41,7 @@ export function AddAssetModal({
   lookups,
 }: {
   onClose: () => void;
-  lookups: LookupProps;
+  lookups: AssetFormLookups;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<"details" | "assign">("details");
@@ -256,7 +256,7 @@ export function EditAssetModal({
 }: {
   asset: AssetWithRelations;
   onClose: () => void;
-  lookups: Omit<LookupProps, "statuses" | "contacts">;
+  lookups: Omit<AssetFormLookups, "statuses" | "contacts">;
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);

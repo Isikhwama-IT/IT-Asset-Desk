@@ -55,7 +55,7 @@ export default function RequestDetailClient({ request }: { request: AssetRequest
   }
 
   return (
-    <div className={`bg-white rounded-xl border border-stone-200 overflow-hidden fade-up ${isPending ? "opacity-60 pointer-events-none" : ""}`}>
+    <div className={`bg-white rounded-xl border border-stone-200 overflow-hidden ${isPending ? "opacity-60 pointer-events-none" : ""}`}>
       <div className="px-5 py-3.5 border-b border-stone-100 bg-stone-50 flex items-center justify-between">
         <p className="text-[11px] font-medium text-stone-500 uppercase tracking-wider">Admin Actions</p>
         <span className={`text-[11.5px] font-medium px-2 py-0.5 rounded-full ${statusStyle(request.status)}`}>

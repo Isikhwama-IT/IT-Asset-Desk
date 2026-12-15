@@ -1,9 +1,8 @@
 import { createSupabaseServerClient } from "@/lib/supabase-server";
-import AssetsClientFilters from "@/components/AssetsClientFilters";
-import AssetsDashboard from "@/components/AssetsDashboard";
+import AssetsClientFilters, { type AssetListRow } from "@/components/AssetsClientFilters";
+import AssetsDashboard, { getAssetsDashboardData } from "@/components/AssetsDashboard";
 import Link from "next/link";
 import { LayoutDashboard, List } from "lucide-react";
-import type { AssetWithRelations } from "@/types/database";
 
 const PAGE_SIZE = 50;
 
@@ -19,44 +18,19 @@ interface SearchParams {
   contact?: string;
 }
 
-async function getAssetCount() {
-  const supabase = await createSupabaseServerClient();
-  const { count } = await supabase
-    .from("assets")
-    .select("id", { count: "exact", head: true });
-  return count ?? 0;
-}
-
 async function getAssetsData(params: SearchParams) {
   const supabase = await createSupabaseServerClient();
   const page = Math.max(1, parseInt(params.page ?? "1", 10));
   const offset = (page - 1) * PAGE_SIZE;
 
-  const [
-    { data: statuses },
-    { data: categories },
-    { data: departments },
-    { data: locations },
-    { data: jobLevels },
-    { data: contacts },
-  ] = await Promise.all([
-    supabase.from("statuses").select("*").order("name"),
-    supabase.from("categories").select("*").order("name"),
-    supabase.from("departments").select("*").order("name"),
-    supabase.from("locations").select("*").eq("is_active", true).order("name"),
-    supabase.from("job_levels").select("*").order("name"),
-    supabase.from("contacts").select("*").eq("is_active", true).order("full_name"),
-  ]);
-
   // Build filtered, paginated assets query
   let query = supabase.from("assets").select(
-    `*,
-    category:categories(*),
-    status:statuses(*),
-    owning_department:departments(*),
-    assigned_to_contact:contacts!assets_assigned_to_contact_id_fkey(*),
-    location:locations(*),
-    assigned_job_level:job_levels(*)`,
+    `id, asset_code, description, serial_number, purchase_date,
+    category:categories(name),
+    status:statuses(name),
+    owning_department:departments(name),
+    assigned_to_contact:contacts!assets_assigned_to_contact_id_fkey(full_name),
+    location:locations(name)`,
     { count: "exact" }
   );
 
@@ -92,12 +66,27 @@ async function getAssetsData(params: SearchParams) {
     if (fields.includes("contact")) query = query.is("assigned_to_contact_id", null);
   }
 
-  const { data: assets, count } = await query
-    .range(offset, offset + PAGE_SIZE - 1)
-    .order("asset_code");
+  const [
+    { data: statuses },
+    { data: categories },
+    { data: departments },
+    { data: locations },
+    { data: jobLevels },
+    { data: contacts },
+    { data: assets, count },
+  ] = await Promise.all([
+    supabase.from("statuses").select("id, name").order("name"),
+    supabase.from("categories").select("id, name").order("name"),
+    supabase.from("departments").select("id, name").order("name"),
+    supabase.from("locations").select("id, name").eq("is_active", true).order("name"),
+    supabase.from("job_levels").select("id, name").order("name"),
+    supabase.from("contacts").select("id, full_name, department_id, job_level_id").eq("is_active", true).order("full_name"),
+    query.range(offset, offset + PAGE_SIZE - 1).order("asset_code")
+      .overrideTypes<AssetListRow[], { merge: false }>(),
+  ]);
 
   return {
-    assets: (assets ?? []) as AssetWithRelations[],
+    assets: assets ?? [],
     total: count ?? 0,
     page,
     pageSize: PAGE_SIZE,
@@ -117,12 +106,9 @@ export default async function AssetsPage({
 }) {
   const params = await searchParams;
   const view = params.view === "list" ? "list" : "dashboard";
-  const [assetCount, listData] = await Promise.all([
-    getAssetCount(),
-    view === "list" ? getAssetsData(params) : Promise.resolve(null),
-  ]);
-
-  const headerCount = view === "list" && listData ? listData.total : assetCount;
+  const listData = view === "list" ? await getAssetsData(params) : null;
+  const dashboardData = view === "dashboard" ? await getAssetsDashboardData() : null;
+  const headerCount = listData?.total ?? dashboardData?.totalAssets ?? 0;
 
   return (
     <div className="p-4 sm:p-8">
@@ -167,8 +153,8 @@ export default async function AssetsPage({
         </Link>
       </div>
 
-      {view === "dashboard" ? (
-        <AssetsDashboard />
+      {dashboardData ? (
+        <AssetsDashboard data={dashboardData} />
       ) : listData ? (
         <AssetsClientFilters
           assets={listData.assets}

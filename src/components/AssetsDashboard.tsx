@@ -1,13 +1,48 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowUpRight, Clock, Monitor, Package, ShieldAlert, Users } from "lucide-react";
-import AnimatedStatCards from "@/components/AnimatedStatCardsWrapper";
+import StatCards from "@/components/StatCards";
 import DashboardCharts from "@/components/DashboardChartsWrapper";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { formatDate, getCategoryIcon, getStatusConfig } from "@/lib/utils";
 import type { AssetWithRelations } from "@/types/database";
 
+type DashboardAsset = Pick<
+  AssetWithRelations,
+  "id" | "asset_code" | "description" | "created_at" | "purchase_date" | "warranty_end_date" | "expected_end_of_life_date"
+> & {
+  category: { name: string } | null;
+  status: { name: string } | null;
+  owning_department: { name: string } | null;
+};
+
+const dashboardAssetColumns = `
+  id, asset_code, description, created_at, purchase_date, warranty_end_date, expected_end_of_life_date,
+  category:categories(name), status:statuses(name), owning_department:departments(name)
+`;
+
+async function getDashboardAssets(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
+  const pageSize = 500;
+  const getPage = (offset: number) =>
+    supabase.from("assets").select(dashboardAssetColumns).order("asset_code").order("id")
+      .range(offset, offset + pageSize - 1)
+      .overrideTypes<DashboardAsset[], { merge: false }>();
+
+  const firstPage = await getPage(0);
+  if (firstPage.error) throw firstPage.error;
+
+  const assets = firstPage.data;
+  let pageLength = assets.length;
+  while (pageLength === pageSize) {
+    const { data, error } = await getPage(assets.length);
+    if (error) throw error;
+    pageLength = data.length;
+    assets.push(...data);
+  }
+  return assets;
+}
+
 type ExpiryAlert = {
-  asset: AssetWithRelations;
+  asset: DashboardAsset;
   type: "Warranty" | "EOL";
   date: string;
   daysRemaining: number;
@@ -20,45 +55,25 @@ const EMPTY_DATA = {
   topCategories: [] as [string, number][],
   topDepartments: [] as { name: string; count: number }[],
   assetsByMonth: [] as { month: string; count: number }[],
-  recentAssets: [] as AssetWithRelations[],
-  alertAssets: [] as AssetWithRelations[],
+  recentAssets: [] as DashboardAsset[],
+  alertAssets: [] as DashboardAsset[],
   expiryAlerts: [] as ExpiryAlert[],
   warrantyAlertDays: 60,
   inUse: 0,
   inStorage: 0,
 };
 
-async function getAssetsDashboardData() {
+export async function getAssetsDashboardData() {
   try {
     const supabase = await createSupabaseServerClient();
-    const [{ data: assets }, { data: contacts }] = await Promise.all([
-      supabase
-        .from("assets")
-        .select(`
-          *,
-          category:categories(*),
-          status:statuses(*),
-          owning_department:departments(*),
-          assigned_to_contact:contacts!assets_assigned_to_contact_id_fkey(*),
-          location:locations(*),
-          assigned_job_level:job_levels(*)
-        `)
-        .order("asset_code"),
-      supabase.from("contacts").select("*").eq("is_active", true),
+    const [typedAssets, { count: totalContacts }, { data: warrantySetting }] = await Promise.all([
+      getDashboardAssets(supabase),
+      supabase.from("contacts").select("id", { count: "exact", head: true }).eq("is_active", true),
+      supabase.from("app_settings").select("value").eq("key", "warranty_alert_days").maybeSingle(),
     ]);
+    const configuredDays = Number.parseInt(warrantySetting?.value ?? "", 10);
+    const warrantyAlertDays = Number.isFinite(configuredDays) ? configuredDays : 60;
 
-    let warrantyAlertDays = 60;
-    try {
-      const { data: appSettings } = await supabase.from("app_settings").select("key, value");
-      warrantyAlertDays = parseInt(
-        (appSettings ?? []).find((s: { key: string; value: string }) => s.key === "warranty_alert_days")?.value ?? "60",
-        10
-      );
-    } catch {
-      // Use default warning window.
-    }
-
-    const typedAssets = (assets ?? []) as AssetWithRelations[];
     const statusCounts: Record<string, number> = {};
     const categoryCounts: Record<string, number> = {};
     const deptCounts: Record<string, number> = {};
@@ -133,7 +148,7 @@ async function getAssetsDashboardData() {
 
     return {
       totalAssets: typedAssets.length,
-      totalContacts: (contacts ?? []).length,
+      totalContacts: totalContacts ?? 0,
       statusCounts,
       topCategories,
       topDepartments,
@@ -151,8 +166,7 @@ async function getAssetsDashboardData() {
   }
 }
 
-export default async function AssetsDashboard() {
-  const data = await getAssetsDashboardData();
+export default function AssetsDashboard({ data }: { data: Awaited<ReturnType<typeof getAssetsDashboardData>> }) {
   const attentionColor = data.alertAssets.length > 0 ? "#dc2626" : "#859474";
   const statCards = [
     {
@@ -191,7 +205,7 @@ export default async function AssetsDashboard() {
 
   return (
     <div className="max-w-6xl space-y-8">
-      <AnimatedStatCards cards={statCards} />
+      <StatCards cards={statCards} />
 
       <DashboardCharts
         statusData={Object.entries(data.statusCounts).map(([name, value]) => ({ name, value }))}
@@ -200,7 +214,7 @@ export default async function AssetsDashboard() {
       />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl border border-stone-200 p-5 fade-up fade-up-2 card-lift">
+        <div className="bg-white rounded-xl border border-stone-200 p-5 card-lift">
           <p className="text-[12px] font-medium uppercase tracking-wider mb-4" style={{ color: "#859474" }}>
             Top Categories
           </p>
@@ -217,7 +231,7 @@ export default async function AssetsDashboard() {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-stone-200 p-5 fade-up fade-up-3 card-lift">
+        <div className="bg-white rounded-xl border border-stone-200 p-5 card-lift">
           <p className="text-[12px] font-medium uppercase tracking-wider mb-4" style={{ color: "#859474" }}>
             Needs Attention
           </p>
@@ -254,7 +268,7 @@ export default async function AssetsDashboard() {
       </div>
 
       {data.expiryAlerts.length > 0 && (
-        <div className="bg-white rounded-xl border border-amber-200 overflow-hidden fade-up">
+        <div className="bg-white rounded-xl border border-amber-200 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-amber-100 bg-amber-50">
             <div className="flex items-center gap-2">
               <ShieldAlert size={13} className="text-amber-600" />
@@ -303,7 +317,7 @@ export default async function AssetsDashboard() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-stone-200 fade-up fade-up-4">
+      <div className="bg-white rounded-xl border border-stone-200">
         <div className="flex items-center justify-between px-5 py-4 border-b border-stone-100">
           <div className="flex items-center gap-2">
             <Clock size={13} className="text-stone-400" />

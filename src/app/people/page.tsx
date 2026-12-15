@@ -1,6 +1,6 @@
 import { createSupabaseServerClient } from "@/lib/supabase-server";
-import PeopleClientView from "@/components/PeopleClientView";
-import type { Contact, Department, JobLevel, Location, AssetWithRelations } from "@/types/database";
+import PeopleClientView, { type AssignedAssetSummary } from "@/components/PeopleClientView";
+import type { Contact, Department, JobLevel, Location } from "@/types/database";
 
 async function getPeopleData() {
   const supabase = await createSupabaseServerClient();
@@ -13,21 +13,18 @@ async function getPeopleData() {
   ] = await Promise.all([
     supabase.from("contacts").select("*, department:departments(*), job_level:job_levels(*), location:locations(*)").order("full_name"),
     supabase.from("assets").select(`
-      *,
-      category:categories(*),
-      status:statuses(*),
-      owning_department:departments(*),
-      assigned_to_contact:contacts!assets_assigned_to_contact_id_fkey(*),
-      location:locations(*),
-      assigned_job_level:job_levels(*)
-    `).eq("status_id", "18edf5ed-5824-4a8f-8f06-213211a1143d"), // In Use
+      id, asset_code, description, assigned_to_contact_id,
+      category:categories(name), status:statuses(name), location:locations(name)
+    `).eq("status_id", "18edf5ed-5824-4a8f-8f06-213211a1143d") // In Use
+      .not("assigned_to_contact_id", "is", null)
+      .overrideTypes<AssignedAssetSummary[], { merge: false }>(),
     supabase.from("departments").select("*").order("name"),
     supabase.from("job_levels").select("*").order("name"),
     supabase.from("locations").select("*").eq("is_active", true).order("name"),
   ]);
 
-  const assetsByContact: Record<string, AssetWithRelations[]> = {};
-  for (const a of (assets ?? []) as AssetWithRelations[]) {
+  const assetsByContact: Record<string, AssignedAssetSummary[]> = {};
+  for (const a of assets ?? []) {
     if (a.assigned_to_contact_id) {
       if (!assetsByContact[a.assigned_to_contact_id]) {
         assetsByContact[a.assigned_to_contact_id] = [];

@@ -2,7 +2,6 @@
 
 import { createContext, useContext, useState, useCallback, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle, XCircle, AlertTriangle, X } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -45,13 +44,8 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
   const Icon = cfg.icon;
 
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, x: 48, scale: 0.96 }}
-      animate={{ opacity: 1, x: 0, scale: 1 }}
-      exit={{ opacity: 0, x: 48, scale: 0.94, transition: { duration: 0.18 } }}
-      transition={{ type: "spring", stiffness: 400, damping: 30 }}
-      className={`flex items-start gap-3 px-4 py-3 rounded-xl border shadow-lg min-w-[260px] max-w-[340px] ${cfg.bg} ${cfg.border}`}
+    <div
+      className={`scale-in flex items-start gap-3 px-4 py-3 rounded-xl border shadow-lg min-w-[260px] max-w-[340px] ${cfg.bg} ${cfg.border}`}
     >
       <Icon size={16} className={`flex-shrink-0 mt-0.5 ${cfg.iconColor}`} />
       <p className={`flex-1 text-[13px] font-medium leading-snug ${cfg.textColor}`}>{toast.message}</p>
@@ -61,7 +55,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
       >
         <X size={13} />
       </button>
-    </motion.div>
+    </div>
   );
 }
 
@@ -101,11 +95,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       {mounted && typeof window !== "undefined" && createPortal(
         <div className="fixed bottom-6 right-6 z-[99999] flex flex-col gap-2 items-end">
-          <AnimatePresence mode="popLayout">
-            {toasts.map((t) => (
-              <ToastItem key={t.id} toast={t} onDismiss={dismiss} />
-            ))}
-          </AnimatePresence>
+          {toasts.map((t) => (
+            <ToastItem key={t.id} toast={t} onDismiss={dismiss} />
+          ))}
         </div>,
         document.body
       )}

@@ -400,7 +400,7 @@ export default async function PrinterDetailPage({ params }: { params: Promise<{ 
         Back to Printers
       </Link>
 
-      <div className="mb-6 fade-up">
+      <div className="mb-6">
         <div className="flex flex-col sm:flex-row items-start gap-4">
           <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "#eef3e6" }}>
             <Printer size={24} style={{ color: "#415445" }} />

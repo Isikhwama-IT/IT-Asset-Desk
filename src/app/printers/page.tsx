@@ -564,7 +564,7 @@ export default async function PrintersPage({
       {view === "monitor" && <AutoRefresh intervalMs={60_000} />}
 
       {/* Page header */}
-      <div className="mb-6 fade-up">
+      <div className="mb-6">
         <div className="flex items-center gap-2 mb-1">
           <span className="w-1 h-3.5 rounded-full inline-block" style={{ background: "#C04F28" }} />
           <p className="text-[11px] font-medium uppercase tracking-widest" style={{ color: "#859474" }}>
@@ -615,7 +615,7 @@ export default async function PrintersPage({
         <>
           <PrinterAlertBanner alerts={alerts} />
           <PrinterKpiCards kpi={kpi} />
-          <div className="bg-white rounded-xl border border-stone-200 overflow-hidden fade-up">
+          <div className="bg-white rounded-xl border border-stone-200 overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-stone-100" style={{ background: "#fafaf9" }}>
               <div className="flex items-center gap-2">
                 <span className="w-0.5 h-3 rounded-full" style={{ background: "#C04F28" }} />

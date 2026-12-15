@@ -24,6 +24,7 @@ export async function signIn(
   }
 
   const user = data.user;
+  if (user.app_metadata?.role === "admin") redirect("/mfa");
   await logActivity({
     userId: user.id,
     userName: user.user_metadata?.full_name ?? null,
@@ -31,7 +32,7 @@ export async function signIn(
     action: "login",
   });
 
-  redirect("/dashboard");
+  redirect("/assets?view=dashboard");
 }
 
 export async function signOut() {

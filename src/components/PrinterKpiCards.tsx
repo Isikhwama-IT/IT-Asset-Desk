@@ -49,7 +49,7 @@ function KpiCard({
   icon: React.ElementType;
 }) {
   return (
-    <div className="bg-white rounded-xl border border-stone-200 p-5 fade-up card-lift">
+    <div className="bg-white rounded-xl border border-stone-200 p-5 card-lift">
       <div className="flex items-start justify-between mb-3">
         <p className="text-[11px] font-medium uppercase tracking-wider" style={{ color: "#859474" }}>{label}</p>
         <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: iconBg }}>
@@ -66,7 +66,7 @@ function SitePaperCard({ site }: { site: SiteKpi }) {
   const hasStock = site.totalA4Sheets > 0 || site.totalA3Reams > 0;
 
   return (
-    <div className="bg-white rounded-xl border border-stone-200 p-5 fade-up card-lift">
+    <div className="bg-white rounded-xl border border-stone-200 p-5 card-lift">
       <div className="flex items-start justify-between mb-3">
         <p className="text-[11px] font-medium uppercase tracking-wider" style={{ color: "#859474" }}>Paper on Hand</p>
         <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "#eef3e6" }}>

@@ -1,4 +1,9 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/dm-sans/standard.css";
+import "@fontsource-variable/dm-sans/standard-italic.css";
+import "@fontsource/dm-mono/300.css";
+import "@fontsource/dm-mono/400.css";
+import "@fontsource/dm-mono/500.css";
 import "./globals.css";
 import { getSession } from "@/lib/supabase-server";
 import { AuthProvider } from "@/context/AuthContext";

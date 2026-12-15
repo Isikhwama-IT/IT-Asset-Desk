@@ -19,7 +19,6 @@ import {
   ListTodo,
   UserPlus,
 } from "lucide-react";
-import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { signOut } from "@/app/login/actions";
@@ -96,11 +95,9 @@ export default function Sidebar({ open = true, onClose }: SidebarProps) {
             >
               {/* Animated active pill */}
               {active && (
-                <motion.span
-                  layoutId="sidebar-active"
-                  className="absolute inset-0 rounded-lg"
+                <span
+                  className="absolute inset-0 rounded-lg nav-active"
                   style={{ background: "#C04F28" }}
-                  transition={{ type: "spring", stiffness: 400, damping: 35 }}
                 />
               )}
               <Icon

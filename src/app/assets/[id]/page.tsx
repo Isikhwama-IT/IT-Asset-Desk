@@ -14,23 +14,8 @@ import type {
 async function getAsset(id: string) {
   const supabase = await createSupabaseServerClient();
 
-  const { data: asset } = await supabase
-    .from("assets")
-    .select(`
-      *,
-      category:categories(*),
-      status:statuses(*),
-      owning_department:departments(*),
-      assigned_to_contact:contacts!assets_assigned_to_contact_id_fkey(*),
-      location:locations(*),
-      assigned_job_level:job_levels(*)
-    `)
-    .eq("id", id)
-    .single();
-
-  if (!asset) return null;
-
   const [
+    { data: asset },
     { data: assignments },
     { data: maintenance },
     { data: statusHistory },
@@ -41,6 +26,19 @@ async function getAsset(id: string) {
     { data: jobLevels },
     { data: contacts },
   ] = await Promise.all([
+    supabase
+      .from("assets")
+      .select(`
+        *,
+        category:categories(*),
+        status:statuses(*),
+        owning_department:departments(*),
+        assigned_to_contact:contacts!assets_assigned_to_contact_id_fkey(*),
+        location:locations(*),
+        assigned_job_level:job_levels(*)
+      `)
+      .eq("id", id)
+      .single(),
     supabase
       .from("asset_assignments")
       .select("*, contact:contacts!asset_assignments_contact_id_fkey(*), location:locations(*)")
@@ -63,6 +61,8 @@ async function getAsset(id: string) {
     supabase.from("job_levels").select("*").order("name"),
     supabase.from("contacts").select("*").eq("is_active", true).order("full_name"),
   ]);
+
+  if (!asset) return null;
 
   const allStatuses = statuses ?? [];
   const inUseStatusId = allStatuses.find((s) => s.name === "In Use")?.id ?? "";
@@ -251,7 +251,7 @@ export default async function AssetDetailPage({
       </Link>
 
       {/* Header */}
-      <div className="mb-6 fade-up">
+      <div className="mb-6">
         <div className="flex flex-col sm:flex-row items-start gap-4">
           <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0" style={{ background: "#eef3e6" }}>
             {getCategoryIcon(asset.category?.name)}

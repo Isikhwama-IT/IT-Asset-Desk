@@ -29,6 +29,9 @@ async function getAuthenticatedAdmin() {
   if (!user) return { error: "Not authenticated.", supabase: null, user: null };
   if (user.app_metadata?.role !== "admin")
     return { error: "Admin access required.", supabase: null, user: null };
+  const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assurance?.currentLevel !== "aal2")
+    return { error: "Administrator verification required.", supabase: null, user: null };
   return { error: null, supabase, user };
 }
 

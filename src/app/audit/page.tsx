@@ -16,7 +16,7 @@ export default async function AuditPage() {
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl mx-auto">
-      <div className="mb-8 fade-up">
+      <div className="mb-8">
         <div className="flex items-center gap-2 mb-1">
           <span className="w-1 h-3.5 rounded-full inline-block" style={{ background: "#C04F28" }} />
           <p className="text-[11px] font-medium uppercase tracking-widest" style={{ color: "#859474" }}>Admin</p>

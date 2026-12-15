@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
-export default function DashboardPage() {
+export function GET() {
   redirect("/assets?view=dashboard");
 }

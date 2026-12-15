@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import type { Database } from "@/types/database";
 
 export async function createSupabaseServerClient() {
@@ -27,11 +28,15 @@ export async function createSupabaseServerClient() {
   );
 }
 
-export async function getSession() {
+export const getSession = cache(async function getSession() {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
+  if (user?.app_metadata?.role === "admin") {
+    const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (data?.currentLevel !== "aal2") return null;
+  }
   return user;
-}
+});
 
 export async function getRole(): Promise<"admin" | "viewer" | null> {
   const user = await getSession();

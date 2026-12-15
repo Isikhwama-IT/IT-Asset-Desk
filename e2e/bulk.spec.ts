@@ -5,17 +5,17 @@ const ADMIN_PASSWORD = process.env.TEST_ADMIN_PASSWORD ?? "";
 
 async function loginAsAdmin(page: import("@playwright/test").Page) {
   await page.goto("/login");
-  await page.getByLabel(/email/i).fill(ADMIN_EMAIL);
-  await page.getByLabel(/password/i).fill(ADMIN_PASSWORD);
+  await page.locator('input[name="email"]').fill(ADMIN_EMAIL);
+  await page.locator('input[name="password"]').fill(ADMIN_PASSWORD);
   await page.getByRole("button", { name: /sign in/i }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/\/assets\?view=dashboard$/);
 }
 
 test.describe("Bulk operations", () => {
   test.beforeEach(async ({ page }) => {
     test.skip(!ADMIN_EMAIL || !ADMIN_PASSWORD, "TEST_ADMIN_EMAIL / TEST_ADMIN_PASSWORD not set");
     await loginAsAdmin(page);
-    await page.goto("/assets");
+    await page.goto("/assets?view=list");
   });
 
   test("bulk toolbar is hidden initially", async ({ page }) => {
@@ -54,10 +54,10 @@ test.describe("Bulk operations", () => {
     await expect(page.getByText(new RegExp(`${rowCount} selected`))).toBeVisible();
   });
 
-  test("Export CSV button is visible in bulk toolbar", async ({ page }) => {
+  test("Export selected button is visible in bulk toolbar", async ({ page }) => {
     const firstCheckbox = page.locator(".asset-row input[type='checkbox']").first();
     await firstCheckbox.click();
-    await expect(page.getByRole("button", { name: /export csv/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /export selected/i })).toBeVisible();
   });
 
   test("Change Status button is visible in bulk toolbar", async ({ page }) => {

@@ -1,5 +1,6 @@
+import type { Json } from "@/types/database";
 import { headers } from "next/headers";
-import { createClient } from "@supabase/supabase-js";
+import { createSupabaseServerClient } from "./supabase-server";
 
 type LogParams = {
   userId?: string | null;
@@ -21,12 +22,13 @@ export async function logActivity(params: LogParams): Promise<void> {
       null;
     const userAgent = headersList.get("user-agent") ?? null;
 
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
+    if (!params.userId) {
+      console.warn("Authentication event", params.action);
+      return;
+    }
+    const supabase = await createSupabaseServerClient();
 
-    await supabase.from("activity_log").insert({
+    const { error } = await supabase.from("activity_log").insert({
       user_id: params.userId ?? null,
       user_name: params.userName ?? null,
       user_email: params.userEmail ?? null,
@@ -34,10 +36,11 @@ export async function logActivity(params: LogParams): Promise<void> {
       entity_type: params.entityType ?? null,
       entity_id: params.entityId ?? null,
       entity_label: params.entityLabel ?? null,
-      details: params.details ?? null,
+      details: (params.details ?? null) as Json,
       ip_address: ip,
       user_agent: userAgent,
     });
+    if (error) console.error("Activity logging failed", error.code);
   } catch {
     // Never let logging break the main operation
   }
